@@ -4,6 +4,10 @@ Full-stack platform for AI-assisted candidate screening and interviewing.
 
 ## Features
 - Resume + job description upload and NLP similarity scoring (TF-IDF + cosine similarity)
+- Resume/JD parser that extracts skills, experience, and education
+- Text cleaning and preprocessing pipeline for all parsed documents
+- Embedding generation (OpenAI embeddings with TF-IDF fallback)
+- Structured JSON storage for parsed resume/JD outputs
 - Threshold-based screening decisions (strong match / proceed / review / reject)
 - Adaptive interview question generation (OpenAI-backed with deterministic fallback)
 - Speech analysis using Whisper transcription + heuristic sentiment scoring
@@ -25,6 +29,7 @@ backend/
     main.py
     models.py
     services/
+      parser.py
 frontend/
   src/
     App.jsx
@@ -50,7 +55,12 @@ npm run dev
 
 Frontend runs at `http://localhost:5173` and calls backend using `VITE_API_BASE` (default `http://localhost:8000`).
 
+## Parser API
+- `POST /api/parse-documents`
+  - multipart fields: `resume` and `job_description`
+  - returns extracted `skills`, `experience_years`, `education`, cleaned text, embeddings, and JSON file paths where structured documents are stored.
+
 ## Notes
-- Upload plain text resume and JD files (`.txt`) for quick scoring.
+- Upload plain text resume and JD files (`.txt`) for quick scoring/parsing.
 - Whisper model loading can take time on first request.
-- OpenAI-powered adaptive questions require `OPENAI_API_KEY`; fallback logic is used otherwise.
+- OpenAI-powered adaptive questions and embeddings require `OPENAI_API_KEY`; fallback logic is used otherwise.

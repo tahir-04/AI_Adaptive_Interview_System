@@ -10,17 +10,21 @@ from app.models import (
     AdaptiveQuestionRequest,
     AdaptiveQuestionResponse,
     FeedbackResponse,
+    ParsePairResponse,
+    ParsedDocument,
     SimilarityResponse,
     SpeechAnalysisResponse,
     VideoAnalysisResponse,
 )
 from app.services.interview_engine import AdaptiveInterviewEngine
 from app.services.nlp import calculate_similarity, decision_from_threshold
+from app.services.parser import ProfileParser
 from app.services.speech_analysis import sentiment_from_transcript, synthesize_feedback_audio, transcribe_audio
 from app.services.video_analysis import analyze_video
 
 app = FastAPI(title="AI Adaptive Interview Platform", version="1.0.0")
 engine = AdaptiveInterviewEngine()
+parser = ProfileParser()
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 UPLOAD_DIR = BASE_DIR / "data"
@@ -38,6 +42,36 @@ app.add_middleware(
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
+
+
+
+
+@app.post("/api/parse-documents", response_model=ParsePairResponse)
+async def parse_documents(
+    resume: UploadFile = File(...),
+    job_description: UploadFile = File(...),
+) -> ParsePairResponse:
+    resume_text = (await resume.read()).decode("utf-8", errors="ignore")
+    jd_text = (await job_description.read()).decode("utf-8", errors="ignore")
+
+    resume_profile = parser.parse(
+        source_type="resume",
+        raw_text=resume_text,
+        metadata={"filename": resume.filename or "resume.txt"},
+    )
+    jd_profile = parser.parse(
+        source_type="job_description",
+        raw_text=jd_text,
+        metadata={"filename": job_description.filename or "job_description.txt"},
+    )
+
+    resume_path = parser.save_structured_json(resume_profile, UPLOAD_DIR / "parsed")
+    jd_path = parser.save_structured_json(jd_profile, UPLOAD_DIR / "parsed")
+
+    return ParsePairResponse(
+        resume=ParsedDocument(**resume_profile.__dict__, stored_json_path=str(resume_path)),
+        job_description=ParsedDocument(**jd_profile.__dict__, stored_json_path=str(jd_path)),
+    )
 
 
 @app.post("/api/match-score", response_model=SimilarityResponse)

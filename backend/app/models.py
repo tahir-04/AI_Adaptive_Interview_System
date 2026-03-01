@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 
 class SimilarityResponse(BaseModel):
@@ -54,3 +54,19 @@ class FeedbackResponse(BaseModel):
     growth_areas: List[str]
     recommendation: str
     raw_metrics: Dict[str, float]
+
+
+class ParsedDocument(BaseModel):
+    source_type: str
+    cleaned_text: str
+    skills: List[str]
+    experience_years: int
+    education: List[str]
+    embeddings: List[float]
+    metadata: Dict[str, str]
+    stored_json_path: str
+
+
+class ParsePairResponse(BaseModel):
+    resume: ParsedDocument
+    job_description: ParsedDocument
